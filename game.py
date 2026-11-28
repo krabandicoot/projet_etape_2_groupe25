@@ -11,33 +11,19 @@ from balle import balle
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
+#Définir une constante pour garder une même tailles pour les élements du jeu
+TAILLE_ENTITE = (64, 64)
+TAILLE_BALLE = (32, 32)
+
 
 class Game:
-    def __init__(self, screen):
+    def __init__(self, screen, nb_ennemis=6, multiplicateur=1.0, theme="Classique"):
 
         self.screen = screen
         self.largeur, self.hauteur = screen.get_size()
+        self.multiplicateur = multiplicateur #règle de difficulté pour la vitesse des ennemis
+        image_joueur, image_balle = self._charger_ressources_theme(theme)
 
-        # images
-        self.background = pygame.image.load(
-            str(ASSETS / "background.png")
-        ).convert()
-
-        image_joueur = pygame.image.load(
-            str(ASSETS / "player.png")
-        ).convert_alpha()
-
-        self.image_ennemi_1 = pygame.image.load(
-            str(ASSETS / "enemy.png")
-        ).convert_alpha()
-
-        self.image_ennemi_2 = pygame.image.load(
-            str(ASSETS / "img.png")
-        ).convert_alpha()
-
-        image_balle = pygame.image.load(
-            str(ASSETS / "bullet.png")
-        ).convert_alpha()
 
         # joueur
         self.joueur = joueur(image_joueur)
@@ -45,7 +31,7 @@ class Game:
         # ennemis
         self.ennemis = []
 
-        for i in range(6):
+        for _ in range(nb_ennemis):
 
             val = random.randint(0, 11)
 
@@ -78,19 +64,58 @@ class Game:
         self.over_font = pygame.font.Font(None, 64)
 
         # bruits
-        self.son_tir = pygame.mixer.Sound(
-            str(ASSETS / "laser.wav")
-        )
-
-        self.son_explosion = pygame.mixer.Sound(
-            str(ASSETS / "explosion.wav")
-        )
-
-        pygame.mixer.music.load(
-            str(ASSETS / "background.wav")
-        )
+        self.son_tir = pygame.mixer.Sound(str(ASSETS / "laser.wav"))
+        self.son_explosion = pygame.mixer.Sound(str(ASSETS / "explosion.wav"))
+        
 
         pygame.mixer.music.play(-1)
+
+    def _charger_image(self, nom_fichier, taille, fallback=None, alpha=True):
+        """Charge et redimensionne une image avec repli sécurisé (try/except)."""
+        try:
+            surface = pygame.image.load(str(ASSETS / nom_fichier))
+            surface = surface.convert_alpha() if alpha else surface.convert()
+            return pygame.transform.smoothscale(surface, taille)
+        except FileNotFoundError:
+            if fallback is not None:
+                return fallback.copy()
+            raise
+
+    def _charger_ressources_theme(self, nom_theme):
+        """Charge les sprites, l'arrière-plan et la musique selon le thème choisi."""
+        # Assets classiques (servent aussi de repli si un fichier thématique manque)
+        joueur_base = self._charger_image("player.png", TAILLE_ENTITE, alpha=True)
+        ennemi1_base = self._charger_image("enemy.png", TAILLE_ENTITE, alpha=True)
+        ennemi2_base = self._charger_image("enemy2.png", TAILLE_ENTITE, alpha=True)
+        balle_base = self._charger_image("bullet.png", TAILLE_BALLE, alpha=True)
+        fond_base = self._charger_image("background.png", (self.largeur, self.hauteur), alpha=False)
+
+        suffixes = {
+            "Classique": "",
+            "Normal": "",
+            "Barbie": "_barbie",
+            "Soviétique": "_soviet",
+        }
+        suffixe = suffixes.get(nom_theme, "")
+
+        image_joueur = self._charger_image(f"player{suffixe}.png", TAILLE_ENTITE, joueur_base)
+        self.image_ennemi_1 = self._charger_image(f"enemy{suffixe}.png", TAILLE_ENTITE, ennemi1_base)
+        self.image_ennemi_2 = self._charger_image(f"enemy2{suffixe}.png", TAILLE_ENTITE, ennemi2_base)
+        image_balle = self._charger_image(f"bullet{suffixe}.png", TAILLE_BALLE, balle_base)
+        self.background = self._charger_image(
+            f"background{suffixe}.png", (self.largeur, self.hauteur), fond_base, alpha=False
+        )
+
+        # Musique de fond thématique
+        chemin_musique = ASSETS / f"background{suffixe}.wav"
+        if not chemin_musique.exists():
+            chemin_musique = ASSETS / "background.wav"
+
+        if pygame.mixer.get_init() and chemin_musique.exists():
+            pygame.mixer.music.load(str(chemin_musique)) #charge la piste audio en mémoire
+            pygame.mixer.music.play(-1) #indique à Pygame de jouer la musique en boucle infinie tant que la partie dure.
+
+        return image_joueur, image_balle
 
     # événements
     def gerer_evenement(self, event):
