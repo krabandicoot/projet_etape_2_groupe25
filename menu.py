@@ -21,6 +21,7 @@ class Menu:
         # Polices d'écriture
         self.titre_font = pygame.font.Font(None, 64)
         self.option_font = pygame.font.Font(None, 36)
+        self.aide_font = pygame.font.Font(None, 24)
 
         # Choix ennemi
         self._liste_ennemis = [4, 6, 8, 10]
@@ -120,3 +121,22 @@ class Menu:
             couleur = (255, 220, 0) if i == self.selection else (220, 220, 220) #couleur de la ligne sélectionnée jaune, si non sélectionnée gris
             rendu = self.option_font.render(texte, True, couleur) #texte des options
             self.screen.blit(rendu, (self.largeur // 2 - rendu.get_width() // 2, 210 + i * 65)) #calcul pour centrer le texte horizontalement et espacer verticalement les options
+
+
+        # Instructions de navigation
+        instructions = [
+            "Haut / Bas : sélectionner une option",
+            "Gauche / Droite : modifier la valeur",
+            "ENTRÉE : lancer la partie"
+        ]
+
+        for i, instruction in enumerate(instructions):
+            rendu = self.aide_font.render(
+                instruction, True, (180, 180, 180)
+            )
+
+            self.screen.blit(
+                rendu,
+                (self.largeur // 2 - rendu.get_width() // 2,
+                460 + i * 30)
+            )  

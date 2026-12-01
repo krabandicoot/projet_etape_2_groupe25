@@ -7,7 +7,7 @@ from pathlib import Path
 from joueur import joueur
 from ennemy import ennemy
 from balle import balle
-
+from bonus import BonusVitesse
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
@@ -47,13 +47,36 @@ class Game:
             )
             y = random.randint(50, 150)
 
-            ennemi = ennemy(image, x, y, speed)
+            ennemi = ennemy(image, x, y, speed, self.multiplicateur)
 
             self.ennemis.append(ennemi)
 
         # balle
         self.balle = balle(image_balle)
         self.balle2 = balle(image_balle)
+
+        self.bonus = []
+        self.probabilite_bonus = 0.25
+
+        self.image_bonus = pygame.Surface((32, 32), pygame.SRCALPHA)
+
+
+        pygame.draw.rect(
+            self.image_bonus,
+            (30, 120, 255),
+            (0, 0, 32, 32),
+            border_radius=6
+        )
+
+        pygame.draw.polygon(
+            self.image_bonus,
+            (255, 255, 0),
+            [(18, 3), (7, 18), (15, 18),
+            (12, 29), (26, 13), (18, 13)]
+        )
+
+
+
 
         # Score et état de la partie
         self.score = 0
@@ -67,8 +90,6 @@ class Game:
         self.son_tir = pygame.mixer.Sound(str(ASSETS / "laser.wav"))
         self.son_explosion = pygame.mixer.Sound(str(ASSETS / "explosion.wav"))
         
-
-        pygame.mixer.music.play(-1)
 
     def _charger_image(self, nom_fichier, taille, fallback=None, alpha=True):
         """Charge et redimensionne une image avec repli sécurisé (try/except)."""
@@ -158,10 +179,40 @@ class Game:
             if distance < 27:
                 return projectile
         return None
+
+
+    def generer_bonus(self, ennemi):
+        if random.random() < self.probabilite_bonus:
+
+            bonus = BonusVitesse(self.image_bonus,ennemi.x,ennemi.y)
+
+            self.bonus.append(bonus)
+
+
+    def gerer_bonus(self):
+
+        for bonus in self.bonus[:]:
+
+            bonus.deplacer()
+
+            if bonus.collision(self.joueur):
+                bonus.appliquer(self.joueur)
+                self.bonus.remove(bonus)
+
+            elif bonus.y >= self.hauteur:
+                self.bonus.remove(bonus)
+
+
+
+    
     # mise à jour du jeu
     def update(self):
         if self.game_over:
             return
+
+        
+        # vérifier la durée du bonus
+        self.joueur.actualiser_bonus()
 
         # déplacement du joueur
         touches = pygame.key.get_pressed()
@@ -190,18 +241,23 @@ class Game:
                 # Réinitialiser la balle qui a touché
                 projectile.reset()
 
+                # Générer éventuellement un bonus
+                self.generer_bonus(ennemi)
+
                 # Faire réapparaître un ennemi aléatoire
                 ennemi.reapparaitre(self.largeur,self.image_ennemi_1,self.image_ennemi_2)
 
         # déplacement du projectile
         self.balle.deplacer()
         self.balle2.deplacer()
+        self.gerer_bonus()
 
     # affichage
     def afficher(self):
 
         # Fond
         self.screen.blit(self.background, (0, 0))
+
 
         if not self.game_over:
 
@@ -212,6 +268,10 @@ class Game:
             # Projectile
             self.balle.afficher(self.screen)
             self.balle2.afficher(self.screen)
+
+            for bonus in self.bonus:
+                bonus.afficher(self.screen)
+
 
         # joueur
         self.joueur.afficher(self.screen)
@@ -224,6 +284,17 @@ class Game:
         )
 
         self.screen.blit(texte_score, (10, 10))
+
+        # Affichage du temps restant du bonus
+        if self.joueur.fin_bonus != 0 and not self.game_over:
+
+            temps_restant = max(0,self.joueur.fin_bonus - pygame.time.get_ticks()) / 1000
+
+            texte_bonus = self.font.render(
+                f"Vitesse + : {temps_restant:.1f}s",True,(255, 255, 0))
+
+            self.screen.blit(texte_bonus,(self.largeur - texte_bonus.get_width() - 10, 10))
+   
 
         # game Over
         if self.game_over:

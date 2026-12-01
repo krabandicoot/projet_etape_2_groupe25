@@ -53,6 +53,10 @@ def main():
             else:
                 game.gerer_evenement(event)
         # Actualiser le jeu
+
+        if not running:
+            break    
+            
         game.update()
 
         # Afficher le jeu

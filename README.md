@@ -85,7 +85,7 @@ Lorsque le jeu est lancé, le menu de démarrage permet de choisir entre 3 optio
 - **Nombre d'ennemis :** ``[4, 6, 8, 10]``
 - **Difficulté :** 
 
-| Difficulté | Vitesse des éléments |
+| Difficulté | Vitesse des ennemis |
 | --- | --- |
 | Facile | 0.75 (Ralenti)|
 | Normal | 1.00 (Vitesse non modifiée)|
@@ -109,4 +109,11 @@ Chaque ennemi éliminé rapporte un point. Après trois éliminations, le joueur
 
 Le but est donc d'accumulé le plus de points possible et le jeu sera considérée fini (GAME OVER) lorsque les ennenmis atteigne la ligne du vaisseau ``joueur``. 
 
+### Bonus de vitesse
+
+Lorsqu'un ennemi est éliminé, il possède 25 % de chances de laisser tomber un bonus représenté par un éclair.
+
+Le joueur peut récupérer ce bonus en déplaçant son vaisseau sur sa trajectoire. Sa vitesse de déplacement passe alors de 5 à 8 pendant cinq secondes.
+
+Le temps restant est affiché en haut à droite de l'écran. La récupération d'un nouveau bonus réinitialise sa durée sans cumuler les accélérations.
 
